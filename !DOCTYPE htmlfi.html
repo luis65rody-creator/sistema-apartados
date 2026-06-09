@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Apartados</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background: #f4f4f4;
+    margin: 20px;
+}
+
+.container{
+    max-width: 1000px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0px 0px 10px rgba(0,0,0,.2);
+}
+
+h1{
+    text-align: center;
+    color: #333;
+}
+
+h3{
+    margin-top: 20px;
+    color: #333;
+}
+
+input{
+    width: 100%;
+    padding: 10px;
+    margin-top: 5px;
+    margin-bottom: 10px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+    box-sizing: border-box;
+}
+
+button{
+    padding: 8px 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.btn-registrar{
+    background: #28a745;
+    color: white;
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+}
+
+.btn-abono{
+    background: #007bff;
+    color: white;
+}
+
+.btn-eliminar{
+    background: #dc3545;
+    color: white;
+}
+
+.liquidado{
+    color: green;
+    font-weight: bold;
+}
+
+.pendiente{
+    color: orange;
+    font-weight: bold;
+}
+
+table{
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+th, td{
+    border: 1px solid #ddd;
+    padding: 10px;
+    text-align: center;
+}
+
+th{
+    background: #28a745;
+    color: white;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Sistema de Apartados</h1>
+
+    <label>Cliente</label>
+    <input type="text" id="cliente">
+
+    <label>Producto</label>
+    <input type="text" id="producto">
+
+    <label>Precio Total</label>
+    <input type="number" id="precio">
+
+    <label>Primer Anticipo</label>
+    <input type="number" id="anticipo">
+
+    <button class="btn-registrar" onclick="agregarApartado()">
+        Registrar Apartado
+    </button>
+
+    <h3>Buscar Cliente</h3>
+
+    <input
+    type="text"
+    id="buscarCliente"
+    placeholder="Ingrese el nombre del cliente"
+    onkeyup="buscarCliente()">
+
+    <table>
+        <thead>
+            <tr>
+                <th>Cliente</th>
+                <th>Producto</th>
+                <th>Precio</th>
+                <th>Abonado</th>
+                <th>Saldo</th>
+                <th>Estado</th>
+                <th>Agregar Abono</th>
+                <th>Eliminar</th>
+            </tr>
+        </thead>
+
+        <tbody id="tablaApartados">
+        </tbody>
+
+    </table>
+
+</div>
+
+<script>
+
+let apartados = [];
+
+function agregarApartado(){
+
+    let cliente = document.getElementById("cliente").value;
+    let producto = document.getElementById("producto").value;
+    let precio = parseFloat(document.getElementById("precio").value);
+    let anticipo = parseFloat(document.getElementById("anticipo").value);
+
+    if(cliente === "" || producto === "" || isNaN(precio) || isNaN(anticipo)){
+        alert("Completa todos los campos.");
+        return;
+    }
+
+    if(anticipo > precio){
+        alert("El anticipo no puede ser mayor al precio.");
+        return;
+    }
+
+    apartados.push({
+        cliente: cliente,
+        producto: producto,
+        precio: precio,
+        abonado: anticipo,
+        saldo: precio - anticipo,
+        estado: (precio - anticipo) === 0 ? "Liquidado" : "Pendiente"
+    });
+
+    mostrarApartados();
+
+    document.getElementById("cliente").value = "";
+    document.getElementById("producto").value = "";
+    document.getElementById("precio").value = "";
+    document.getElementById("anticipo").value = "";
+}
+
+function mostrarApartados(){
+
+    let tabla = document.getElementById("tablaApartados");
+    tabla.innerHTML = "";
+
+    apartados.forEach((apartado, index) => {
+
+        tabla.innerHTML += `
+        <tr>
+            <td>${apartado.cliente}</td>
+            <td>${apartado.producto}</td>
+            <td>$${apartado.precio.toFixed(2)}</td>
+            <td>$${apartado.abonado.toFixed(2)}</td>
+            <td>$${apartado.saldo.toFixed(2)}</td>
+            <td class="${apartado.estado === 'Liquidado' ? 'liquidado' : 'pendiente'}">
+                ${apartado.estado}
+            </td>
+            <td>
+                <button class="btn-abono"
+                onclick="agregarAbono(${index})">
+                Abonar
+                </button>
+            </td>
+            <td>
+                <button class="btn-eliminar"
+                onclick="eliminarApartado(${index})">
+                Eliminar
+                </button>
+            </td>
+        </tr>
+        `;
+    });
+}
+
+function agregarAbono(index){
+
+    let cantidad = parseFloat(
+        prompt("Ingrese la cantidad del abono:")
+    );
+
+    if(isNaN(cantidad) || cantidad <= 0){
+        alert("Cantidad inválida.");
+        return;
+    }
+
+    if(cantidad > apartados[index].saldo){
+        cantidad = apartados[index].saldo;
+    }
+
+    apartados[index].abonado += cantidad;
+    apartados[index].saldo -= cantidad;
+
+    if(apartados[index].saldo <= 0){
+        apartados[index].saldo = 0;
+        apartados[index].estado = "Liquidado";
+
+        alert(
+            "El cliente ha liquidado completamente su apartado."
+        );
+    }
+
+    mostrarApartados();
+}
+
+function eliminarApartado(index){
+
+    if(apartados[index].estado !== "Liquidado"){
+        alert(
+            "No puedes eliminar un apartado pendiente."
+        );
+        return;
+    }
+
+    if(confirm("¿Deseas eliminar este apartado?")){
+        apartados.splice(index, 1);
+        mostrarApartados();
+    }
+}
+
+function buscarCliente(){
+
+    let filtro = document
+        .getElementById("buscarCliente")
+        .value
+        .toLowerCase();
+
+    let filas = document.querySelectorAll("#tablaApartados tr");
+
+    filas.forEach(fila => {
+
+        let nombreCliente = fila.cells[0]
+            .textContent
+            .toLowerCase();
+
+        if(nombreCliente.includes(filtro)){
+            fila.style.display = "";
+        }else{
+            fila.style.display = "none";
+        }
+
+    });
+}
+
+</script>
+
+</body>
+</html>
